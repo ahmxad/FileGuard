@@ -4,31 +4,49 @@ using System.Runtime.InteropServices;
 
 namespace FileGuard
 {
-    /// <summary>The Windows switch that records refused file access in the Security log.</summary>
+    /// <summary>The Windows switches that record refused file access in the Security log.</summary>
     internal static class AuditPolicy
     {
         private const uint Failure = 2;
         private const uint None = 4;
 
-        // Called by ID, because auditpol.exe uses translated names.
-        private static readonly Guid FileSystem = new Guid("0CCE921D-69AE-11D9-BED3-505054503030");
-
-        /// <summary>Turns recording of refused access on or off and returns the previous setting.</summary>
-        public static bool RecordFailures(bool on)
+        // Set by ID, because auditpol.exe uses translated names. Windows logs a refused open only if both are on.
+        private static readonly Guid[] Categories =
         {
-            IntPtr buffer;
-            if (!AuditQuerySystemPolicy(new[] { FileSystem }, 1, out buffer)) throw new Win32Exception();
-            PolicyInfo policy = (PolicyInfo)Marshal.PtrToStructure(buffer, typeof(PolicyInfo));
-            AuditFree(buffer);
+            new Guid("0CCE921D-69AE-11D9-BED3-505054503030"), // File System
+            new Guid("0CCE9223-69AE-11D9-BED3-505054503030")  // Handle Manipulation
+        };
 
-            bool wasOn = (policy.Setting & Failure) != 0;
-            if (wasOn == on) return wasOn;
+        /// <summary>Turns recording on. Returns what was off before, for <see cref="Disable"/>.</summary>
+        public static int Enable()
+        {
+            return Set(3, true);
+        }
 
-            uint setting = on ? policy.Setting | Failure : policy.Setting & ~Failure;
-            setting &= ~None;
-            policy.Setting = setting == 0 ? None : setting;
-            if (!AuditSetSystemPolicy(new[] { policy }, 1)) throw new Win32Exception();
-            return wasOn;
+        /// <summary>Turns off only what <see cref="Enable"/> turned on.</summary>
+        public static void Disable(int changed)
+        {
+            Set(changed, false);
+        }
+
+        private static int Set(int which, bool on)
+        {
+            int changed = 0;
+            for (int i = 0; i < Categories.Length; i++)
+            {
+                if ((which & (1 << i)) == 0) continue;
+                IntPtr buffer;
+                if (!AuditQuerySystemPolicy(new[] { Categories[i] }, 1, out buffer)) throw new Win32Exception();
+                PolicyInfo policy = (PolicyInfo)Marshal.PtrToStructure(buffer, typeof(PolicyInfo));
+                AuditFree(buffer);
+                if (((policy.Setting & Failure) != 0) == on) continue;
+
+                uint setting = (on ? policy.Setting | Failure : policy.Setting & ~Failure) & ~None;
+                policy.Setting = setting == 0 ? None : setting;
+                if (!AuditSetSystemPolicy(new[] { policy }, 1)) throw new Win32Exception();
+                changed |= 1 << i;
+            }
+            return changed;
         }
 
         [StructLayout(LayoutKind.Sequential)]

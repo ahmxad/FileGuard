@@ -293,7 +293,7 @@ namespace FileGuard.Tests
         public void Windows_records_a_refused_delete()
         {
             Protect();
-            bool wasOn = AuditPolicy.RecordFailures(true);
+            int changed = AuditPolicy.Enable();
             try
             {
                 Denied(() => File.Delete(film));
@@ -310,7 +310,7 @@ namespace FileGuard.Tests
                     Denied(() => Native.Open(film, Native.Delete, Native.ShareAll).Dispose());
                     Denied(() => File.AppendAllText(film, "x"));
                     Thread.Sleep(1000);
-                    Process p = Process.Start(new ProcessStartInfo("cmd.exe", "/c auditpol /get /category:* | findstr /i \"file handle\" & wevtutil gl Security & wevtutil qe Security /c:12 /rd:true /f:xml & wevtutil qe Security /c:3 /rd:true /f:xml /q:\"*[System[EventID=4656]]\"") { UseShellExecute = false, RedirectStandardOutput = true });
+                    Process p = Process.Start(new ProcessStartInfo("cmd.exe", "/c auditpol /get /category:* | findstr /i \"file handle\" & wevtutil qe Security /c:3 /rd:true /f:xml /q:\"*[System[EventID=4656]]\"") { UseShellExecute = false, RedirectStandardOutput = true });
                     TestContext.Progress.WriteLine(p.StandardOutput.ReadToEnd());
                 }
                 Assert.That(xml, Is.Not.Null, "No event for the refused delete.");
@@ -319,7 +319,7 @@ namespace FileGuard.Tests
             }
             finally
             {
-                AuditPolicy.RecordFailures(wasOn);
+                AuditPolicy.Disable(changed);
             }
         }
 
