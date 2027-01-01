@@ -50,6 +50,18 @@ namespace FileGuard.Ui
             return new TextBox { UseSystemPasswordChar = true, Width = 280, Font = Body, AccessibleName = name, Margin = new Padding(0, 0, 0, 12) };
         }
 
+        /// <summary>Fills a dialog that sizes itself to its contents, with an even margin.</summary>
+        public static void SetContent(Form dialog, params Control[] controls)
+        {
+            FlowLayoutPanel column = Column(controls);
+            column.Location = new Point(18, 16);
+            column.Margin = Padding.Empty;
+            dialog.AutoSize = true;
+            dialog.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            dialog.Padding = new Padding(0, 0, 18, 10);
+            dialog.Controls.Add(column);
+        }
+
         public static FlowLayoutPanel Row(params Control[] controls)
         {
             FlowLayoutPanel row = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 4, 0, 4) };

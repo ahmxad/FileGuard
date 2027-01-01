@@ -32,7 +32,7 @@ namespace FileGuard.Ui
             Font = Theme.Body;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(820, 540);
+            ClientSize = new Size(860, 540);
             MinimumSize = new Size(760, 480);
 
             Panel side = new Panel { Dock = DockStyle.Left, Width = 190, BackColor = Theme.Side };
@@ -154,12 +154,12 @@ namespace FileGuard.Ui
 
         private Control Folders()
         {
-            ListView list = Table(new[] { "Folder or file", "State" }, new[] { 420, 110 });
+            ListView list = Table(new[] { "Folder or file", "State" }, new[] { 450, 110 });
             list.MultiSelect = false;
             foreach (string[] root in status.Roots) list.Items.Add(new ListViewItem(root));
 
-            Button addFolder = Theme.Button("Protect a folder...", true), addFile = Theme.Button("Protect a file...", false);
-            Button copyIn = Theme.Button("Add files to it...", false), remove = Theme.Button("Remove protection...", false), check = Theme.Button("Check and repair", false);
+            Button addFolder = Theme.Button("Protect folder...", true), addFile = Theme.Button("Protect file...", false);
+            Button copyIn = Theme.Button("Add files...", false), remove = Theme.Button("Unprotect...", false), check = Theme.Button("Check and repair", false);
             addFolder.Enabled = addFile.Enabled = status.HasPassword;
             check.Enabled = status.Roots.Count > 0;
             copyIn.Enabled = remove.Enabled = false;

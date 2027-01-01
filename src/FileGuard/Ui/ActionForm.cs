@@ -28,9 +28,6 @@ namespace FileGuard.Ui
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            AutoSize = true;
-            AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            Padding = new Padding(18);
             AllowDrop = true;
 
             Button addFiles = Theme.Button("Add files...", false), remove = Theme.Button("Remove from list", false);
@@ -50,11 +47,11 @@ namespace FileGuard.Ui
             AcceptButton = ok;
             CancelButton = cancel;
 
-            Controls.Add(Theme.Column(
+            Theme.SetContent(this,
                 Theme.Text(wasBlocked ? "These files are protected" : "Change protected files", Theme.Title, SystemColors.ControlText),
                 Theme.Text(wasBlocked ? "Windows blocked the change. Choose what to do and enter the password." : "Choose what to do and enter the password.", Theme.Body, Theme.Muted),
                 files, Theme.Row(addFiles, remove), delete, move, rename, newName, replace,
-                Theme.Text("Password"), password, Theme.Row(ok, cancel)));
+                Theme.Text("Password"), password, Theme.Row(ok, cancel));
 
             newName.TextChanged += delegate { if (newName.Focused) rename.Checked = true; };
             DragEnter += delegate (object sender, DragEventArgs e) { if (e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effect = DragDropEffects.Link; };
