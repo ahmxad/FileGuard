@@ -145,7 +145,7 @@ namespace FileGuard.Tests
             Denied(() => File.Copy(sibling, film, true));
             Denied(() => File.Replace(sibling, film, null));
             Denied(() => File.WriteAllText(Path.Combine(root, "new.txt"), "x"));
-            Denied(() => File.WriteAllText(film + ":stream", "x"));
+            Denied(() => Native.Open(film + ":stream", Native.WriteData, Native.ShareAll, Native.CreateNew, false).Dispose());
             Denied(() => File.SetAttributes(film, FileAttributes.Hidden));
             Denied(() => Native.Open(film, Native.Delete, Native.ShareAll).Dispose());
             Assert.That(File.ReadAllText(film), Is.EqualTo("film"));
@@ -210,6 +210,11 @@ namespace FileGuard.Tests
             Protector.UnguardParent(area);
 
             Assert.That(Describe(), Is.EqualTo(before));
+
+            Protect();
+            Protector.Restore(root, new StringReader(saved));
+            Protector.UnguardParent(area);
+            Assert.That(Describe(), Is.EqualTo(before), "second time");
             user.Run(() => Directory.Delete(root, true));
         }
 
@@ -220,7 +225,7 @@ namespace FileGuard.Tests
             string folder = Path.Combine(root, "Added");
             string file = Path.Combine(folder, "new.txt");
             Directory.CreateDirectory(folder);
-            File.WriteAllText(file, "x");
+            Native.Open(file, Native.WriteData, Native.ShareAll, Native.CreateNew, false).Dispose();
             Protector.Lock(root);
             Denied(() => File.Delete(file));
 
@@ -300,6 +305,14 @@ namespace FileGuard.Tests
                     using (EventLogReader reader = new EventLogReader(new EventLogQuery("Security", PathType.LogName, query)))
                     using (EventRecord record = reader.ReadEvent()) xml = record?.ToXml();
                 }
+                if (xml == null)
+                {
+                    Denied(() => Native.Open(film, Native.Delete, Native.ShareAll).Dispose());
+                    Denied(() => File.AppendAllText(film, "x"));
+                    Thread.Sleep(1000);
+                    Process p = Process.Start(new ProcessStartInfo("cmd.exe", "/c auditpol /get /category:* | findstr /i \"file handle\" & wevtutil gl Security & wevtutil qe Security /c:12 /rd:true /f:xml & wevtutil qe Security /c:3 /rd:true /f:xml /q:\"*[System[EventID=4656]]\"") { UseShellExecute = false, RedirectStandardOutput = true });
+                    TestContext.Progress.WriteLine(p.StandardOutput.ReadToEnd());
+                }
                 Assert.That(xml, Is.Not.Null, "No event for the refused delete.");
                 TestContext.Progress.WriteLine(xml);
                 Assert.That(xml, Does.Contain(user.Name));
@@ -330,7 +343,7 @@ namespace FileGuard.Tests
             return paths.Select(p =>
             {
                 using (var handle = Native.Open(p, Native.ReadControl | Native.SystemSecurity, Native.ShareAll))
-                    return p + " " + Native.GetSecurity(handle, 15, p).GetSddlForm(AccessControlSections.All);
+                    return p + " " + Native.GetSecurity(handle, 15, p).GetSddlForm(AccessControlSections.All).Replace("S:NO_ACCESS_CONTROL", "");
             }).ToArray();
         }
 

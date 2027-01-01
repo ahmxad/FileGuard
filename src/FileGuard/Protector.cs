@@ -16,7 +16,6 @@ namespace FileGuard
         private const uint SetAccess = Native.ReadControl | Native.WriteDac | Native.WriteOwner | Native.SystemSecurity | Native.ReadAttributes;
         private const uint AllInfo = Native.OwnerInfo | Native.GroupInfo | Native.DaclInfo | Native.SaclInfo;
         private const uint LockInfo = Native.OwnerInfo | Native.DaclInfo | Native.SaclInfo;
-        private const AccessControlSections AllSections = AccessControlSections.All;
         private const int DeleteChild = 0x40;
 
         // Each level holds a handle and a stack frame, so depth needs a bound.
@@ -41,7 +40,10 @@ namespace FileGuard
             Walk(root, delegate (string path, SafeFileHandle handle, Native.FileInfo info)
             {
                 CheckNotShared(path, info);
-                backup.WriteLine(Native.GetSecurity(handle, AllInfo, path).GetSddlForm(AllSections) + "\t" + path.Substring(root.Length));
+                RawSecurityDescriptor security = Native.GetSecurity(handle, AllInfo, path);
+                // An empty audit list is written in a form that older Windows versions may not read back.
+                AccessControlSections sections = security.SystemAcl == null ? AccessControlSections.All & ~AccessControlSections.Audit : AccessControlSections.All;
+                backup.WriteLine(security.GetSddlForm(sections) + "\t" + path.Substring(root.Length));
                 count++;
             }, null);
             return count;
