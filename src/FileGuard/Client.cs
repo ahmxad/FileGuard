@@ -20,7 +20,7 @@ namespace FileGuard
                 using (NamedPipeClientStream pipe = new NamedPipeClientStream(".", Messages.PipeName, PipeDirection.InOut,
                     PipeOptions.Asynchronous, TokenImpersonationLevel.Impersonation))
                 {
-                    pipe.Connect(5000);
+                    pipe.Connect(3000);
                     CheckServer(pipe.SafePipeHandle);
                     Messages.Write(pipe, request);
                     return Messages.ReadReply(pipe, progress);

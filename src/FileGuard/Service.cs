@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.Eventing.Reader;
 using System.IO;
 using System.IO.Pipes;
 using System.Reflection;
@@ -15,6 +16,7 @@ namespace FileGuard
         private const int Listeners = 4;
 
         private Guard guard;
+        private DenialWatcher watcher;
 
         public Service()
         {
@@ -30,6 +32,7 @@ namespace FileGuard
 
         protected override void OnStop()
         {
+            if (watcher != null) watcher.Dispose();
             if (guard != null) guard.Dispose();
         }
 
@@ -40,6 +43,9 @@ namespace FileGuard
             guard = new Guard(new Store(Path.Combine(folder, "Data")));
             guard.Start();
             for (int i = 0; i < Listeners; i++) StartThread(Listen);
+            try { watcher = new DenialWatcher(guard); }
+            // Without the Security log there is no password popup and no "Blocked" entry. Protection still works.
+            catch (EventLogException e) { guard.Store.Log("FileGuard", "Failed", "Read the Windows Security log", e.Message); }
         }
 
         private static void StartThread(ThreadStart start)
