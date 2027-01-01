@@ -26,7 +26,7 @@ namespace FileGuard.Tests
         [OneTimeSetUp]
         public void CreateUser()
         {
-            Native.EnablePrivileges();
+            Native.SetPrivileges(true);
             user = new StandardUser();
         }
 

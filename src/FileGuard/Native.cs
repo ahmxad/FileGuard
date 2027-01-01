@@ -237,7 +237,7 @@ namespace FileGuard
         }
 
         /// <summary>Lets this process (the service) read and set security on any file.</summary>
-        public static void EnablePrivileges()
+        public static void SetPrivileges(bool on)
         {
             IntPtr token;
             if (!OpenProcessToken(GetCurrentProcess(), 0x28, out token)) throw new Win32Exception();
@@ -245,7 +245,7 @@ namespace FileGuard
             {
                 foreach (string name in new[] { "SeBackupPrivilege", "SeRestorePrivilege", "SeSecurityPrivilege", "SeTakeOwnershipPrivilege" })
                 {
-                    Privilege privilege = new Privilege { Count = 1, Attributes = 2 };
+                    Privilege privilege = new Privilege { Count = 1, Attributes = on ? 2u : 0 };
                     if (!LookupPrivilegeValueW(null, name, out privilege.Luid)) throw new Win32Exception();
                     bool ok = AdjustTokenPrivileges(token, false, ref privilege, 0, IntPtr.Zero, IntPtr.Zero);
                     int error = Marshal.GetLastWin32Error();
