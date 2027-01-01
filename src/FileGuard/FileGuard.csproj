@@ -5,6 +5,7 @@
     <OutputType>WinExe</OutputType>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>FileGuard.ico</ApplicationIcon>
     <Description>Password-protected deletion and modification guard for Windows 7</Description>
   </PropertyGroup>
   <ItemGroup>
