@@ -11,14 +11,14 @@ and formats: nothing is hidden or encrypted.
 
 ![Protected folders window](docs/images/protected-folders.png)
 
-> **Status: pre-release, not yet verified on Windows 7.** Automated tests run on Windows Server 2022
+> **Status: not yet verified on Windows 7.** Automated tests run on Windows Server 2022
 > with the .NET 3.5 runtime that Windows 7 uses. The
 > [Windows 7 checklist](docs/windows-7-checklist.md) is still open. Do not rely on FileGuard for
 > files you cannot replace.
 
 ## Download
 
-Get the setup file from the [releases page](https://github.com/ahmxad/FileGuard/releases) and follow
+Get the setup file from the [latest release](https://github.com/ahmxad/FileGuard/releases/latest) and follow
 the [user guide](docs/user-guide.md).
 
 | | Without the password | With the password |
