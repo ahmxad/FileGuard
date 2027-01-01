@@ -11,6 +11,7 @@
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.ServiceProcess" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/FileGuard/FileGuard.csproj" />
