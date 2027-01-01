@@ -35,7 +35,7 @@ namespace FileGuard
 
         private void Run()
         {
-            Native.EnablePrivileges();
+            Native.SetPrivileges(true);
             string folder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
             guard = new Guard(new Store(Path.Combine(folder, "Data")));
             guard.Start();
@@ -88,6 +88,8 @@ namespace FileGuard
                     catch (ObjectDisposedException) { listening = false; }
                     catch (InvalidOperationException) { listening = false; }
                 });
+                // Copy buffers would otherwise stay in memory until the next request.
+                GC.Collect();
                 if (!listening) return;
                 Messages.Write(pipe, reply);
                 pipe.WaitForPipeDrain();
