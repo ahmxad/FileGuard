@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.AccessControl;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace FileGuard
 {
@@ -110,6 +111,9 @@ namespace FileGuard
         /// <summary>Never throws: a full disk must not turn a finished operation into a failed one.</summary>
         public void Log(string user, string result, string action, string path)
         {
+            // Parts of this come from any local user. A line break or tab there could fake another entry.
+            string[] fields = { DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), user, result, action, path };
+            for (int i = 0; i < fields.Length; i++) fields[i] = Regex.Replace(fields[i] ?? "", @"[\p{C}\p{Zl}\p{Zp}]", " ");
             try
             {
                 lock (logLock)
@@ -120,7 +124,7 @@ namespace FileGuard
                         File.Delete(LogPath + ".old");
                         file.MoveTo(LogPath + ".old");
                     }
-                    File.AppendAllText(LogPath, string.Join("\t", new[] { DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), user, result, action, path }) + Environment.NewLine);
+                    File.AppendAllText(LogPath, string.Join("\t", fields) + Environment.NewLine);
                 }
             }
             catch (IOException) { }
