@@ -10,10 +10,20 @@ permissions:
 
 jobs:
   test:
+    name: ${{ matrix.name }}
     runs-on: windows-2022
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Permissions
+            filter: FullyQualifiedName!~ServiceTests
+          - name: Service
+            filter: FullyQualifiedName~ServiceTests
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # The service then runs on the same .NET runtime as on Windows 7.
-      - run: Install-WindowsFeature NET-Framework-Core
-      - run: dotnet test tests/FileGuard.Tests -c Release --logger "console;verbosity=normal"
+      - if: matrix.name == 'Service'
+        run: Install-WindowsFeature NET-Framework-Core
+      - run: dotnet test tests/FileGuard.Tests -c Release --filter "${{ matrix.filter }}" --logger "console;verbosity=normal"

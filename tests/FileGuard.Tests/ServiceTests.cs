@@ -36,6 +36,17 @@ namespace FileGuard.Tests
             Run("sc start FileGuard");
             Assert.That(Send(Operation.SetPassword, argument: "short").Ok, Is.False);
             Good(Send(Operation.SetPassword, argument: Secret));
+            Memory("after start");
+        }
+
+        private static long Memory(string when)
+        {
+            using (Process service = Process.GetProcessesByName("FileGuard").Single())
+            {
+                TestContext.Progress.WriteLine("Service memory " + when + ": " + service.PrivateMemorySize64 / 1048576 + " MB private, "
+                    + service.WorkingSet64 / 1048576 + " MB working set, " + service.Threads.Count + " threads");
+                return service.PrivateMemorySize64;
+            }
         }
 
         [OneTimeTearDown]
@@ -81,9 +92,6 @@ namespace FileGuard.Tests
             List<string> lines = AsUser(Operation.Status).Lines;
             Assert.That(lines, Does.Contain("root\tProtected\t" + root));
             TestContext.Progress.WriteLine(string.Join(" | ", lines.Select(l => l.Replace('\t', '='))));
-            Process service = Process.GetProcessesByName("FileGuard").Single();
-            TestContext.Progress.WriteLine("Service memory: " + service.PrivateMemorySize64 / 1048576 + " MB private, " + service.WorkingSet64 / 1048576 + " MB working set");
-            Assert.That(service.PrivateMemorySize64, Is.LessThan(40 * 1048576));
             Assert.That(lines.Single(l => l.StartsWith("runtime")), Does.StartWith("runtime\t2.0.50727"));
         }
 
@@ -186,6 +194,7 @@ namespace FileGuard.Tests
                 Assert.That(Directory.GetFileSystemEntries(target).Length, Is.EqualTo(1));
                 Assert.That(File.Exists(Path.Combine(root, "big.avi")), Is.False);
                 user.Run(() => File.Delete(moved));
+                Assert.That(Memory("after copying a large file"), Is.LessThan(40 * 1048576));
             }
             finally
             {
@@ -244,8 +253,11 @@ namespace FileGuard.Tests
         [Test]
         public void Administrator_cannot_delete_by_accident()
         {
+            // Backup privileges skip permission checks. They are off in an ordinary administrator prompt.
+            Native.SetPrivileges(false);
             Run("del /f /q \"" + film + "\"");
-            Assert.That(File.Exists(film));
+            Run("rd /s /q \"" + root + "\"");
+            Assert.That(File.Exists(film) && File.Exists(photo));
         }
 
         [Test]
