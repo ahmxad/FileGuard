@@ -13,5 +13,6 @@
     <Reference Include="System.Drawing" />
     <Reference Include="System.ServiceProcess" />
     <Reference Include="System.Windows.Forms" />
+    <InternalsVisibleTo Include="FileGuard.Tests" />
   </ItemGroup>
 </Project>
