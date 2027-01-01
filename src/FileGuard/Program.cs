@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.ServiceProcess;
 using System.Windows.Forms;
 
@@ -15,6 +16,13 @@ namespace FileGuard
                 ServiceBase.Run(new Service());
                 return 0;
             }
+            return RunWindow();
+        }
+
+        // Kept apart so that the service never loads the window libraries.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static int RunWindow()
+        {
             MessageBox.Show("The FileGuard window is not available yet.", "FileGuard");
             return 0;
         }

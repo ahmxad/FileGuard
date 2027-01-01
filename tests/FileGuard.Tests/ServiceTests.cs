@@ -45,7 +45,7 @@ namespace FileGuard.Tests
             {
                 TestContext.Progress.WriteLine("Service memory " + when + ": " + service.PrivateMemorySize64 / 1048576 + " MB private, "
                     + service.WorkingSet64 / 1048576 + " MB working set, " + service.Threads.Count + " threads");
-                return service.PrivateMemorySize64;
+                return service.WorkingSet64;
             }
         }
 
@@ -194,7 +194,7 @@ namespace FileGuard.Tests
                 Assert.That(Directory.GetFileSystemEntries(target).Length, Is.EqualTo(1));
                 Assert.That(File.Exists(Path.Combine(root, "big.avi")), Is.False);
                 user.Run(() => File.Delete(moved));
-                Assert.That(Memory("after copying a large file"), Is.LessThan(40 * 1048576));
+                Assert.That(Memory("after copying a large file"), Is.LessThan(30 * 1048576));
             }
             finally
             {
