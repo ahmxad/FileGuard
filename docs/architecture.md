@@ -53,6 +53,30 @@ state, so nothing can be left open by mistake. To edit a file, edit a copy and u
 The service reads and writes files *outside* protected folders as the person who made the request,
 so it cannot be used to reach files that person has no access to.
 
+Two more rules keep this honest:
+
+- **The app checks the service.** Before sending a password, it confirms that the other end of the
+  pipe is the process Windows started as the FileGuard service.
+- **Passwords are slow to guess.** They are stored as PBKDF2-HMAC-SHA512 with a random salt, tuned to
+  about half a second on the computer it runs on. After three wrong tries, each further try has to
+  wait longer, up to five minutes.
+
+## The password window after a blocked delete
+
+Protected files carry an audit rule for refused deletes, so Windows writes an event to its Security
+log. The service reads it, adds a "Blocked" line to the activity log and, if Explorer made the
+attempt, starts the password window in that user's session with that user's rights. No extra program
+stays in memory. If this part fails, files are just as protected and the right-click entry still works.
+
+Recording refused access needs two Windows audit settings. FileGuard turns them on while something is
+protected and turns off only what it turned on.
+
+## Stored data
+
+Settings, saved permissions and the activity log are in `C:\Program Files\FileGuard\Data`, readable
+only by SYSTEM. They are not in `ProgramData`, because any user can create folders there and could
+prepare a fake one before installation.
+
 ## Failure behaviour
 
 | Event | Effect |
@@ -60,10 +84,13 @@ so it cannot be used to reach files that person has no access to.
 | Service stops or crashes | Files stay protected. Authorized operations wait for the service. |
 | Restart or power loss | Permissions are on disk, so they apply before anyone logs in. |
 | Interrupted protect or unprotect | The service finishes the job at the next start. |
-| Interrupted move to another drive | The original is deleted only after the copy is verified. |
+| Interrupted move to another drive | The original is deleted only after the copy was written and compared. |
+| Interrupted move out of protection on the same drive | The file is complete, but may still be read-only. Protect and unprotect it to reset it. |
 
 ## Limits
 
 - Administrators can take ownership of files. Nothing running under Windows can prevent that.
 - Physical access to the disk bypasses all Windows permissions.
 - FAT32 and exFAT have no permissions and cannot be protected.
+- Files with several names (hard links) are refused, because protecting one name would lock them all.
+- The comparison after a copy may read small files from memory, so it does not detect a failing disk.
