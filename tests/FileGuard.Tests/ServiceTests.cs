@@ -291,6 +291,14 @@ namespace FileGuard.Tests
         }
 
         [Test]
+        public void Log_entries_cannot_be_forged()
+        {
+            const string fake = "2020-01-01 00:00:00\tDad\tDone\tDelete\tC:\\x";
+            Assert.That(AsUser(Operation.Delete, "C:\\a\r\n" + fake).Ok, Is.False);
+            Assert.That(Send(Operation.ReadLog).Lines, Has.None.StartsWith("2020"));
+        }
+
+        [Test]
         public void Administrator_cannot_delete_by_accident()
         {
             // Backup privileges skip permission checks. They are off in an ordinary administrator prompt.

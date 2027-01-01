@@ -15,6 +15,12 @@ namespace FileGuard.Tests
     {
         private readonly string pictures = Path.Combine(TestContext.CurrentContext.WorkDirectory, "screenshots");
 
+        [OneTimeSetUp]
+        public void UseWindowsStyle()
+        {
+            Application.EnableVisualStyles();
+        }
+
         private static Reply Sample(Request request)
         {
             Reply reply = new Reply { Ok = true };
