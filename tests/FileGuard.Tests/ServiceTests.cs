@@ -41,7 +41,7 @@ namespace FileGuard.Tests
 
         private static long Memory(string when)
         {
-            using (Process service = Process.GetProcessesByName("FileGuard").Single())
+            using (Process service = Process.GetProcessesByName("FileGuard").Single(p => p.SessionId == 0))
             {
                 TestContext.Progress.WriteLine("Service memory " + when + ": " + service.PrivateMemorySize64 / 1048576 + " MB private, "
                     + service.WorkingSet64 / 1048576 + " MB working set, " + service.Threads.Count + " threads");
@@ -248,6 +248,46 @@ namespace FileGuard.Tests
             Assert.That(AsUser(Operation.Recover).Ok, Is.False);
             Assert.That(File.ReadAllText(film), Is.EqualTo("film"));
             user.Run(() => Assert.Throws<UnauthorizedAccessException>(() => Directory.GetFiles(Path.Combine(program, "Data"))));
+        }
+
+        [Test]
+        public void Blocked_delete_appears_in_the_activity_log()
+        {
+            StillProtected(film);
+            string entry = null;
+            for (int i = 0; i < 50 && entry == null; i++)
+            {
+                Thread.Sleep(100);
+                entry = AsUser(Operation.ReadLog).Lines.FirstOrDefault(l => l.Contains("\tBlocked\t") && l.EndsWith(film));
+            }
+            Assert.That(entry, Does.Contain(user.Name));
+        }
+
+        [Test]
+        public void Blocked_delete_in_Explorer_opens_the_password_window()
+        {
+            Good(Send(Operation.SetPopup, argument: "1"));
+            ExplorerDelete.Start(film);
+            Process window = null;
+            for (int i = 0; i < 200 && window == null; i++)
+            {
+                Thread.Sleep(100);
+                window = Process.GetProcessesByName("FileGuard").FirstOrDefault(p => p.MainWindowTitle == "FileGuard");
+            }
+            Thread.Sleep(1000);
+            System.Drawing.Rectangle screen = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+            using (System.Drawing.Bitmap bitmap = new System.Drawing.Bitmap(screen.Width, screen.Height))
+            using (System.Drawing.Graphics graphics = System.Drawing.Graphics.FromImage(bitmap))
+            {
+                graphics.CopyFromScreen(0, 0, 0, 0, bitmap.Size);
+                string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "screenshots");
+                Directory.CreateDirectory(folder);
+                bitmap.Save(Path.Combine(folder, "explorer.png"));
+            }
+            foreach (string line in Send(Operation.ReadLog).Lines.Take(4)) TestContext.Progress.WriteLine("NOTE " + line);
+            Assert.That(window, Is.Not.Null, "No password window.");
+            window.Kill();
+            Assert.That(File.Exists(film));
         }
 
         [Test]

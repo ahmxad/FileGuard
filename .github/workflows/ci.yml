@@ -27,3 +27,9 @@ jobs:
       - if: matrix.name == 'Service'
         run: Install-WindowsFeature NET-Framework-Core
       - run: dotnet test tests/FileGuard.Tests -c Release --filter "${{ matrix.filter }}" --logger "console;verbosity=normal"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ matrix.name }}
+          path: tests/FileGuard.Tests/**/screenshots/*.png
+          if-no-files-found: ignore
