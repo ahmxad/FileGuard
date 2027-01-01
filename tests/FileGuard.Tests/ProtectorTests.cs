@@ -305,16 +305,7 @@ namespace FileGuard.Tests
                     using (EventLogReader reader = new EventLogReader(new EventLogQuery("Security", PathType.LogName, query)))
                     using (EventRecord record = reader.ReadEvent()) xml = record?.ToXml();
                 }
-                if (xml == null)
-                {
-                    Denied(() => Native.Open(film, Native.Delete, Native.ShareAll).Dispose());
-                    Denied(() => File.AppendAllText(film, "x"));
-                    Thread.Sleep(1000);
-                    Process p = Process.Start(new ProcessStartInfo("cmd.exe", "/c auditpol /get /category:* | findstr /i \"file handle\" & wevtutil qe Security /c:3 /rd:true /f:xml /q:\"*[System[EventID=4656]]\"") { UseShellExecute = false, RedirectStandardOutput = true });
-                    TestContext.Progress.WriteLine(p.StandardOutput.ReadToEnd());
-                }
                 Assert.That(xml, Is.Not.Null, "No event for the refused delete.");
-                TestContext.Progress.WriteLine(xml);
                 Assert.That(xml, Does.Contain(user.Name));
             }
             finally

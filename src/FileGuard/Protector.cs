@@ -39,12 +39,14 @@ namespace FileGuard
             int count = 0;
             Walk(root, delegate (string path, SafeFileHandle handle, Native.FileInfo info)
             {
-                CheckNotShared(path, info);
+                count++;
                 RawSecurityDescriptor security = Native.GetSecurity(handle, AllInfo, path);
+                // A lock left by an earlier installation is not an original permission.
+                if (IsSame(security, info.IsFolder ? FolderLock : FileLock)) return;
+                CheckNotShared(path, info);
                 // An empty audit list is written in a form that older Windows versions may not read back.
                 AccessControlSections sections = security.SystemAcl == null ? AccessControlSections.All & ~AccessControlSections.Audit : AccessControlSections.All;
                 backup.WriteLine(security.GetSddlForm(sections) + "\t" + path.Substring(root.Length));
-                count++;
             }, null);
             return count;
         }
@@ -97,6 +99,7 @@ namespace FileGuard
 
             SecurityIdentifier owner;
             using (SafeFileHandle handle = Native.Open(root, SetAccess, Native.ShareAll)) owner = Native.GetSecurity(handle, AllInfo, root).Owner;
+            if (owner.IsWellKnown(WellKnownSidType.LocalSystemSid)) owner = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
             added.Reverse();
             foreach (string path in added)
             {
